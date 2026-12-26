@@ -1,0 +1,20 @@
+webapp:
+  enabled: true
+  host: 0.0.0.0
+  port: 9120
+  public_url: "https://hermes.komodo-fuego.de"
+
+dashboard:
+  trusted_proxies:
+    - "10.0.0.0/8"
+    - "172.16.0.0/12"
+    - "192.168.0.0/16"
+
+terminal:
+  backend: docker
+  docker_image: python:3.11-slim
+  cwd: /workspace
+  container_cpu: 1
+  container_memory: 2048
+  container_disk: 10240
+  container_persistent: true

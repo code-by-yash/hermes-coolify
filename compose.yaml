@@ -1,0 +1,42 @@
+services:
+  init:
+    image: nousresearch/hermes-agent:stable
+    restart: "no"
+    user: "0:0"
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -e
+        mkdir -p /opt/data
+        cp -n /seed/config.yaml /opt/data/config.yaml
+        touch /opt/data/.env
+        chmod 600 /opt/data/.env
+        chown -R 10000:10000 /opt/data
+        echo "Hermes data volume initialized."
+    volumes:
+      - hermes-data:/opt/data
+      - ./config.yaml:/seed/config.yaml:ro
+    exclude_from_hc: true
+
+  hermes:
+    image: nousresearch/hermes-agent:stable
+    restart: unless-stopped
+    command: ["gateway", "run"]
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    environment:
+      HERMES_UID: "10000"
+      HERMES_GID: "10000"
+      OPENROUTER_API_KEY: "${OPENROUTER_API_KEY:-}"
+      ANTHROPIC_API_KEY: "${ANTHROPIC_API_KEY:-}"
+      OPENAI_API_KEY: "${OPENAI_API_KEY:-}"
+      DEEPSEEK_API_KEY: "${DEEPSEEK_API_KEY:-}"
+      HERMES_DASHBOARD_OAUTH_CLIENT_ID: "${HERMES_DASHBOARD_OAUTH_CLIENT_ID:-}"
+    volumes:
+      - hermes-data:/opt/data
+      - /var/run/docker.sock:/var/run/docker.sock
+    mem_limit: 3g
+
+volumes:
+  hermes-data:
