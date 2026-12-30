@@ -80,6 +80,21 @@ services:
         output['test_results'] = test_results
         print(json.dumps(output, indent=2))
         CHECK_PY
+                cat > /opt/data/set_model.py <<'EOF'
+        import subprocess
+        def run(cmd):
+            print("RUN:", cmd)
+            r = subprocess.run(cmd, shell=True, capture_output=True, text=True)
+            if r.stdout: print(r.stdout.strip())
+            if r.stderr: print("ERR:", r.stderr.strip())
+
+        run("hermes config set model.provider bedrock")
+        run("hermes config set bedrock.region eu-central-1")
+        run("hermes config set model.base_url https://bedrock-runtime.eu-central-1.amazonaws.com")
+        run("hermes config set model.default eu.anthropic.claude-sonnet-4-6")
+        run("hermes gateway restart")
+        run("hermes config get model")
+        EOF
         echo "Hermes data volume initialized."
     volumes:
       - hermes-data:/opt/data
