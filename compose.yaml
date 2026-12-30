@@ -62,6 +62,7 @@ services:
     volumes:
       - hermes-data:/opt/data
       - /var/run/docker.sock:/var/run/docker.sock
+      - ./check.py:/opt/hermes/check.py:ro
     mem_limit: 3g
 
 volumes:
