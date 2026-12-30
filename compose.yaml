@@ -55,7 +55,7 @@ services:
         # Test a small invocation using converse API
         runtime = boto3.client('bedrock-runtime', region_name=region)
         candidate_models = [
-            'eu.anthropic.claude-sonnet-4-6',
+            'eu.anthropic.claude-haiku-5-5',
             'eu.anthropic.claude-3-7-sonnet-20250219-v1:0',
             'eu.anthropic.claude-3-5-sonnet-20241022-v2:0',
             'anthropic.claude-sonnet-4-6',
@@ -91,7 +91,7 @@ services:
         run("hermes config set model.provider bedrock")
         run("hermes config set bedrock.region eu-central-1")
         run("hermes config set model.base_url https://bedrock-runtime.eu-central-1.amazonaws.com")
-        run("hermes config set model.default eu.anthropic.claude-sonnet-4-6")
+        run("hermes config set model.default eu.anthropic.claude-haiku-5-5")
         run("hermes gateway restart")
         run("hermes config get model")
         EOF
