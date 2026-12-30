@@ -39,45 +39,46 @@ services:
         chown -R 10000:10000 /opt/data
         cat > /opt/data/check.py <<'CHECK_PY'
         import os, sys, json
+        import boto3
 
         output = {}
+        region = os.environ.get('AWS_REGION', 'eu-central-1')
+        client = boto3.client('bedrock', region_name=region)
 
         try:
-            import boto3
-            region = os.environ.get('AWS_REGION', 'eu-central-1')
-            output['region'] = region
-            output['token_len'] = len(os.environ.get('AWS_BEARER_TOKEN_BEDROCK', ''))
-
-            # Initialize bedrock client
-            client = boto3.client('bedrock', region_name=region)
-            
-            # 1. Inference Profiles
-            try:
-                profiles_res = client.list_inference_profiles(type='SYSTEM_DEFINED')
-                profiles = profiles_res.get('inferenceProfileSummaries', [])
-                output['total_profiles'] = len(profiles)
-                output['eu_profiles'] = [p['inferenceProfileId'] for p in profiles if 'eu.' in p['inferenceProfileId']]
-                output['us_profiles'] = [p['inferenceProfileId'] for p in profiles if 'us.' in p['inferenceProfileId']]
-                output['global_profiles'] = [p['inferenceProfileId'] for p in profiles if 'global.' in p['inferenceProfileId']]
-            except Exception as e:
-                output['profiles_error'] = str(e)
-
-            # 2. Foundation Models
-            try:
-                models_res = client.list_foundation_models()
-                models = models_res.get('modelSummaries', [])
-                output['total_models'] = len(models)
-                output['claude_models'] = [m['modelId'] for m in models if 'claude' in m['modelId'].lower()]
-                output['nova_models'] = [m['modelId'] for m in models if 'nova' in m['modelId'].lower()]
-            except Exception as e:
-                output['models_error'] = str(e)
-
+            res = client.list_inference_profiles(typeEquals='SYSTEM_DEFINED')
+            summaries = res.get('inferenceProfileSummaries', [])
+            output['profiles'] = [p['inferenceProfileId'] for p in summaries if 'claude' in p['inferenceProfileId'].lower() or 'nova' in p['inferenceProfileId'].lower()]
         except Exception as e:
-            output['general_error'] = str(e)
+            output['profile_err'] = str(e)
 
+        # Test a small invocation using converse API
+        runtime = boto3.client('bedrock-runtime', region_name=region)
+        candidate_models = [
+            'eu.anthropic.claude-sonnet-4-6',
+            'eu.anthropic.claude-3-7-sonnet-20250219-v1:0',
+            'eu.anthropic.claude-3-5-sonnet-20241022-v2:0',
+            'anthropic.claude-sonnet-4-6',
+            'eu.amazon.nova-micro-v1:0',
+            'amazon.nova-micro-v1:0'
+        ]
+
+        test_results = {}
+        for m in candidate_models:
+            try:
+                r = runtime.converse(
+                    modelId=m,
+                    messages=[{'role': 'user', 'content': [{'text': 'Hello, say test ok'}]}],
+                    inferenceConfig={'maxTokens': 10, 'temperature': 0.1}
+                )
+                reply = r['output']['message']['content'][0]['text']
+                test_results[m] = {'status': 'OK', 'reply': reply}
+                break # One successful test is enough
+            except Exception as e:
+                test_results[m] = {'status': 'FAIL', 'error': str(e)}
+
+        output['test_results'] = test_results
         print(json.dumps(output, indent=2))
-        with open('/opt/data/bedrock_inventory.json', 'w') as f:
-            json.dump(output, f, indent=2)
         CHECK_PY
         echo "Hermes data volume initialized."
     volumes:
