@@ -29,6 +29,9 @@ services:
           container_memory: 2048
           container_disk: 10240
           container_persistent: true
+
+        bedrock:
+          region: eu-central-1
         CFG
         if [ ! -f /opt/data/config.yaml ]; then cp /tmp/config.seed /opt/data/config.yaml; fi
         touch /opt/data/.env
@@ -54,6 +57,8 @@ services:
       OPENAI_API_KEY: "${OPENAI_API_KEY:-}"
       DEEPSEEK_API_KEY: "${DEEPSEEK_API_KEY:-}"
       HERMES_DASHBOARD_OAUTH_CLIENT_ID: "${HERMES_DASHBOARD_OAUTH_CLIENT_ID:-}"
+      AWS_REGION: "${AWS_REGION:-eu-central-1}"
+      AWS_BEARER_TOKEN_BEDROCK: "${AWS_BEARER_TOKEN_BEDROCK:-}"
     volumes:
       - hermes-data:/opt/data
       - /var/run/docker.sock:/var/run/docker.sock
