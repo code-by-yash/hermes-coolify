@@ -95,6 +95,13 @@ services:
         run("hermes gateway restart")
         run("hermes config get model")
         EOF
+                cat > /opt/data/test_chat.py <<'EOF'
+        import subprocess
+        r = subprocess.run(['hermes', '-z', 'Hello from Bedrock! Tell me in 5 words that you work.'], capture_output=True, text=True)
+        print("EXIT:", r.returncode)
+        print("STDOUT:", r.stdout.strip())
+        if r.stderr: print("STDERR:", r.stderr.strip()[:300])
+        EOF
         echo "Hermes data volume initialized."
     volumes:
       - hermes-data:/opt/data
