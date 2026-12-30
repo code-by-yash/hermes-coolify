@@ -102,6 +102,19 @@ services:
         print("STDOUT:", r.stdout.strip())
         if r.stderr: print("STDERR:", r.stderr.strip()[:300])
         EOF
+                cat > /opt/data/switch_haiku.py <<'EOF'
+        import subprocess
+        def run(cmd):
+            print("RUN:", cmd)
+            r = subprocess.run(cmd, shell=True, capture_output=True, text=True)
+            if r.stdout: print(r.stdout.strip())
+            if r.stderr: print("ERR:", r.stderr.strip()[:300])
+
+        run("hermes config set model.default eu.anthropic.claude-haiku-5-5")
+        run("hermes gateway restart")
+        run("hermes config get model")
+        run("hermes -z 'Say hello from Haiku in 5 words'")
+        EOF
         echo "Hermes data volume initialized."
     volumes:
       - hermes-data:/opt/data
